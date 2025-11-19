@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>超级马里奥冒险 - 增强版</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Press Start 2P', cursive;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+
+        .game-wrapper {
+            position: relative;
+            background: rgba(0,0,0,0.8);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+
+        .game-container {
+            position: relative;
+            border: 4px solid #FFD700;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(255,215,0,0.3);
+            background: #000;
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98FB98 50%, #8B4513 50%, #228B22 100%);
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+
+        .game-ui {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            color: #FFD700;
+            font-size: 14px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.9);
+            z-index: 100;
+            background: rgba(0,0,0,0.7);
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 2px solid #FFD700;
+        }
+
+        .supabase-status {
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            color: #fff;
+            font-size: 12px;
+            font-weight: bold;
+            z-index: 9999;
+            background: rgba(0,0,0,0.75);
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 2px solid #4CAF50;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            cursor: pointer;
+        }
+
+        .game-ui div {
+            margin-bottom: 5px;
+        }
+
+        .skills-panel {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            background: rgba(0,0,0,0.8);
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #FFD700;
+            color: #FFD700;
+            font-size: 10px;
+            z-index: 100;
+        }
+
+        .skill-bar {
+            display: flex;
+            gap: 5px;
+            margin-top: 5px;
+        }
+
+        .skill-slot {
+            width: 30px;
+            height: 30px;
+            border: 2px solid #666;
+            border-radius: 4px;
+            background: rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .skill-slot.active {
+            border-color: #FFD700;
+            background: rgba(255,215,0,0.3);
+            box-shadow: 0 0 10px rgba(255,215,0,0.5);
+        }
+
+        .skill-slot:hover {
+            transform: scale(1.1);
+        }
+
+        .minimap {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 150px;
+            height: 40px;
+            background: rgba(0,0,0,0.8);
+            border: 2px solid #FFD700;
+            border-radius: 8px;
+            z-index: 100;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            color: #FFD700;
+            font-size: 10px;
+            background: rgba(0,0,0,0.8);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 2px solid #FFD700;
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #1a1a1a 0%, #333 100%);
+            color: #FFD700;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+            z-index: 200;
+            border: 3px solid #FFD700;
+            box-shadow: 0 0 30px rgba(255,215,0,0.5);
+            min-width: 300px;
+        }
+
+        .game-over h2 {
+            margin: 0 0 15px 0;
+            color: #FF4444;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+
+        .game-over p {
+            margin: 10px 0;
+            font-size: 12px;
+        }
+
+        .restart-btn {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 15px;
+            font-family: 'Press Start 2P', cursive;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(76,175,80,0.3);
+        }
+
+        .restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76,175,80,0.5);
+        }
+
+        .instructions {
+            position: absolute;
+            top: 15px;
+            right: 180px;
+            color: #FFD700;
+            font-size: 8px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.9);
+            text-align: right;
+            z-index: 100;
+            background: rgba(0,0,0,0.7);
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #FFD700;
+        }
+
+        .instructions div {
+            margin-bottom: 2px;
+        }
+
+        .loading-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a1a 0%, #333 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 300;
+            color: #FFD700;
+            font-size: 14px;
+        }
+
+        .loading-bar {
+            width: 200px;
+            height: 20px;
+            background: rgba(255,255,255,0.1);
+            border: 2px solid #FFD700;
+            border-radius: 10px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+
+        .loading-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #FFD700 0%, #FFA500 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .achievement-popup {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #000;
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: bold;
+            z-index: 250;
+            display: none;
+            box-shadow: 0 10px 30px rgba(255,215,0,0.5);
+            animation: achievementPulse 2s ease-in-out;
+        }
+
+        @keyframes achievementPulse {
+            0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+            20% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+            80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0; }
+        }
+
+        .boss-health-bar {
+            position: absolute;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            height: 20px;
+            background: rgba(0,0,0,0.8);
+            border: 2px solid #FF0000;
+            border-radius: 10px;
+            display: none;
+            z-index: 100;
+        }
+
+        .boss-health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #FF0000 0%, #FF4444 50%, #FF0000 100%);
+            border-radius: 8px;
+            transition: width 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .boss-health-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.3) 50%, transparent 100%);
+            animation: healthBarShine 2s infinite;
+        }
+
+        @keyframes healthBarShine {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .boss-name {
+            position: absolute;
+            top: 35px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #FF0000;
+            font-size: 12px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.9);
+            display: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <div class="game-container">
+            <canvas id="gameCanvas" width="1000" height="600"></canvas>
+            <div class="supabase-status" id="supabaseStatus">🔌 Supabase: 检测中…</div>
+            
+            <div class="loading-screen" id="loadingScreen">
+                <div>🍄 超级马里奥冒险增强版 🍄</div>
+                <div style="font-size: 10px; margin-top: 10px;">正在加载游戏世界...</div>
+                <div class="loading-bar">
+                    <div class="loading-progress" id="loadingProgress"></div>
+                </div>
+            </div>
+            
+            <div class="game-ui">
+                <div>🏆 分数: <span id="score">0</span></div>
+                <div>❤️ 生命: <span id="lives">3</span></div>
+                <div>⏰ 时间: <span id="time">400</span></div>
+                <div>🎯 关卡: <span id="level">1-1</span></div>
+                <div>⭐ 连击: <span id="combo">0</span></div>
+            </div>
+
+            <div class="skills-panel">
+                <div>🔥 技能</div>
+                <div class="skill-bar">
+                    <div class="skill-slot" id="skill1" title="火球术 (Q)">🔥</div>
+                    <div class="skill-slot" id="skill2" title="冲刺 (E)">⚡</div>
+                    <div class="skill-slot" id="skill3" title="超级跳跃 (R)">🚀</div>
+                    <div class="skill-slot" id="skill4" title="护盾 (F)">🛡️</div>
+                </div>
+                <div style="margin-top: 5px; font-size: 8px;">
+                    <div>MP: <span id="mp">100</span>/100</div>
+                    <div>经验: <span id="exp">0</span>/<span id="expNeeded">100</span></div>
+                </div>
+            </div>
+
+            <div class="minimap" id="minimap">
+                <canvas id="minimapCanvas" width="150" height="40"></canvas>
+            </div>
+
+            <div class="instructions">
+                <div>🎮 操作:</div>
+                <div>A/D - 移动</div>
+                <div>W/空格 - 跳跃</div>
+                <div>Q/E/R/F - 技能</div>
+                <div>Shift - 冲刺</div>
+            </div>
+
+            <div class="boss-name" id="bossName"></div>
+            <div class="boss-health-bar" id="bossHealthBar">
+                <div class="boss-health-fill" id="bossHealthFill"></div>
+            </div>
+
+            <div class="game-over" id="gameOver">
+                <h2>💀 游戏结束! 💀</h2>
+                <p>最终分数: <span id="finalScore">0</span></p>
+                <p>最高连击: <span id="maxCombo">0</span></p>
+                <p>击败敌人: <span id="enemiesDefeated">0</span></p>
+                <button class="restart-btn" onclick="restartGame()">🔄 重新开始冒险</button>
+            </div>
+
+            <div class="achievement-popup" id="achievementPopup"></div>
+        </div>
+
+        <div class="controls">
+            <p>🌟 使用 A/D 移动 | W/空格 跳跃 | Q/E/R/F 释放技能 | Shift 冲刺</p>
+        </div>
+    </div>
+
+    <!-- Supabase JS v2 CDN (主) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- 如果上述 CDN 加载失败，尝试备用源 -->
+    <script>
+      (function(){
+        function loadFallback(){
+          var s=document.createElement('script');
+          s.src='https://unpkg.com/@supabase/supabase-js@2/dist/supabase.js';
+          document.head.appendChild(s);
+        }
+        // 延迟检测，若 window.supabase 不存在则加载备用
+        setTimeout(function(){ if(!window.supabase){ loadFallback(); } }, 800);
+      })();
+    </script>
+    <!-- 项目 Supabase 初始化与数据写入封装 -->
+    <script src="supabase.js"></script>
+    <script src="sprites.js"></script>
+    <script src="game_enhanced.js"></script>
+    <script src="enhanced_modules.js"></script>
+    <script>
+      window.addEventListener('load', () => {
+        try {
+          window.enhancedGame = new EnhancedMarioGame();
+        } catch (e) {
+          console.error('初始化增强版游戏失败:', e);
+          alert('初始化增强版游戏失败，请查看控制台错误信息');
+        }
+        var badge = document.getElementById('supabaseStatus');
+        if (badge && window.SupabaseGame && window.SupabaseGame.testConnection) {
+          badge.addEventListener('click', async function(e){
+            try {
+              var url = localStorage.getItem('SUPABASE_URL');
+              var key = localStorage.getItem('SUPABASE_ANON_KEY');
+              if (e.ctrlKey) {
+                localStorage.removeItem('SUPABASE_URL');
+                localStorage.removeItem('SUPABASE_ANON_KEY');
+                alert('已清除本地配置');
+                return;
+              }
+              if (!url || !key || e.shiftKey) {
+                var newUrl = prompt('请输入 Supabase 项目地址（以 https:// 开头）', url || '');
+                if (!newUrl) { alert('未设置项目地址'); return; }
+                var newKey = prompt('请输入 Supabase 匿名密钥（anon key）', key || '');
+                if (!newKey) { alert('未设置匿名密钥'); return; }
+                localStorage.setItem('SUPABASE_URL', newUrl);
+                localStorage.setItem('SUPABASE_ANON_KEY', newKey);
+                alert('已保存配置，将进行连接测试');
+              }
+              const res = await window.SupabaseGame.testConnection();
+              if (res && res.ok) {
+                alert('Supabase 连接正常');
+              } else {
+                var msg = (res && res.error && res.error.message) || '未知错误';
+                alert('Supabase 连接失败: ' + msg);
+              }
+            } catch (err) {
+              alert('Supabase 测试异常: ' + err);
+            }
+          });
+        }
+      });
+      function restartGame(){
+        if (window.enhancedGame) {
+          window.enhancedGame.restart();
+        } else {
+          location.reload();
+        }
+      }
+    </script>
+</body>
+</html>
